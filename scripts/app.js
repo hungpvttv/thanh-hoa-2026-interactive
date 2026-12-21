@@ -15,7 +15,7 @@ function makeCompact(){
  document.querySelectorAll('main section h3').forEach(h=>{
   const nodes=[];let n=h.nextElementSibling;
   while(n&&n.tagName!=='H3'&&!n.classList.contains('section-head')){if(n.tagName==='P')nodes.push(n);n=n.nextElementSibling}
-  if(nodes.length<3)return;
+  if(nodes.length<2)return;
   const extra=nodes.slice(1);const parent=extra[0].parentNode;const details=document.createElement('details');details.className='compact-more';
   const summary=document.createElement('summary');summary.textContent='Xem thêm số liệu và thông tin chi tiết';
   const body=document.createElement('div');body.className='more-content';details.append(summary,body);parent.insertBefore(details,extra[0]);
@@ -36,6 +36,11 @@ document.querySelectorAll('.chart-panel').forEach((panel,index)=>{
  stack.forEach((seg,i)=>{seg.tabIndex=0;seg.setAttribute('role','button');seg.setAttribute('aria-label',['Đạt và vượt kế hoạch','Không đạt kế hoạch','Chưa có cơ sở đánh giá'][i]||'Nhóm dữ liệu');const activate=()=>{stack.forEach(s=>s.style.filter='');seg.style.filter='brightness(1.2)';insight.innerHTML='<strong>'+seg.getAttribute('aria-label')+':</strong> '+Math.round(parseFloat(seg.style.width||getComputedStyle(seg).width)/panel.querySelector('.stacked').clientWidth*100)+'% tổng số chỉ tiêu.'};seg.addEventListener('click',activate);seg.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate()}})});
 });
 document.querySelectorAll('.project-bars div').forEach(el=>{el.tabIndex=0;el.setAttribute('role','button');const activate=()=>{el.parentElement.querySelectorAll('div').forEach(x=>x.classList.remove('is-selected'));el.classList.add('is-selected')};el.addEventListener('click',activate);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate()}})});
+document.querySelectorAll('.donut,.medals div').forEach((item,i)=>{
+ item.tabIndex=0;item.setAttribute('role','button');
+ const activate=()=>{const panel=item.closest('.chart-panel');if(panel){let box=panel.querySelector('.chart-insight');if(!box){box=document.createElement('div');box.className='chart-insight';box.setAttribute('aria-live','polite');panel.appendChild(box)}panel.querySelectorAll('.donut,.medals div').forEach(x=>x.classList.remove('is-selected'));item.classList.add('is-selected');const label=item.querySelector('span')?.textContent||'Tỷ lệ hiển thị';const value=item.querySelector('strong,b')?.textContent||item.textContent.trim();box.innerHTML='<strong>'+label+':</strong> '+value+'. Chạm vào thành phần khác để so sánh.'}};
+ item.addEventListener('click',activate);item.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate()}});
+});
 document.querySelectorAll('.metric-grid>div').forEach(el=>{el.tabIndex=0;el.setAttribute('role','button');el.addEventListener('click',()=>{el.classList.toggle('is-selected');el.style.background=el.classList.contains('is-selected')?'#fff5d9':''})});
 document.querySelectorAll('details').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)d.scrollIntoView({behavior:reduceMotion?'auto':'smooth',block:'nearest'})}));
 })();
