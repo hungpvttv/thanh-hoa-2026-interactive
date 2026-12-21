@@ -63,6 +63,8 @@ function makeChartPanel(panel){
 }
 function addSectionCharts(){
  const extra={
+  'tang-truong':{title:'MỨC TĂNG CỦA CÁC NGÀNH KINH TẾ',unit:'%',labels:['Công nghiệp','Xây dựng','Công nghiệp - xây dựng','Dịch vụ','Nông, lâm nghiệp và thủy sản','Thuế sản phẩm'],values:[13.97,9.86,12.89,9.07,4,7.41]},
+  'ha-tang':{title:'CƠ CẤU CÔNG SUẤT CÁC NHÀ MÁY ĐIỆN',unit:'MW',labels:['Nhiệt điện Nghi Sơn 1 và 2','Thủy điện','Sinh khối','Điện mặt trời'],values:[1800,610.66,47.7,30]},
   'con-nguoi':{title:'GIÁO DỤC VÀ CHĂM SÓC SỨC KHỎE',unit:'%',labels:['Học sinh giỏi quốc gia đạt giải','Tốt nghiệp THPT','Người dân được khám sức khỏe','Sử dụng hồ sơ sức khỏe VNeID'],values:[85.6,99.36,95,44]},
   'dat-dai':{title:'KẾT QUẢ QUẢN LÝ ĐẤT ĐAI VÀ MÔI TRƯỜNG',unit:'%',labels:['Giải phóng mặt bằng','Đồng bộ dữ liệu đất đai','Thu gom, xử lý rác sinh hoạt','Xử lý chất thải nguy hại'],values:[98.16,39.2,93.7,86]},
   'chinh-quyen':{title:'CÁC CHỈ SỐ CẢI CÁCH VÀ VẬN HÀNH',unit:'%',labels:['Cử tri tham gia bầu cử','Cơ sở nhà đất đã xử lý','Giảm thời gian TTHC đất đai','Giảm chi phí tuân thủ'],values:[99.94,99.17,56.1,58.7]},
@@ -75,7 +77,7 @@ function addSectionCharts(){
   panel.innerHTML='<div class="panel-title"><span>'+d.title+'</span><small>ĐƠN VỊ: '+d.unit+'</small></div>';
   const host=document.createElement('div');host.className='echart';panel.appendChild(host);
   const target=section.querySelector('.wrap');const heading=section.querySelector('.section-head');heading.after(panel);
-  const chart=echarts.init(host);chart.setOption({tooltip:{trigger:'axis',axisPointer:{type:'shadow'},formatter:p=>p[0].name+': <b>'+p[0].value.toLocaleString('vi-VN')+d.unit+'</b>'},grid:{left:12,right:55,top:20,bottom:15,containLabel:true},xAxis:{type:'value',max:100,axisLabel:{formatter:'{value}%',fontSize:12},splitLine:{lineStyle:{color:'#e9e1d5'}}},yAxis:{type:'category',inverse:true,data:d.labels,axisTick:{show:false},axisLine:{show:false},axisLabel:{fontSize:13,color:'#51423b',width:230,overflow:'break'}},series:[{type:'bar',data:d.values,barMaxWidth:27,showBackground:true,backgroundStyle:{color:'#eee7dc',borderRadius:8},itemStyle:{borderRadius:[0,8,8,0],color:'#A91F2B'},label:{show:true,position:'right',formatter:'{c}%',fontWeight:700,color:'#A91F2B',fontSize:13}}]});addEventListener('resize',()=>chart.resize());
+  const chart=echarts.init(host);chart.setOption({tooltip:{trigger:'axis',axisPointer:{type:'shadow'},formatter:p=>p[0].name+': <b>'+p[0].value.toLocaleString('vi-VN')+d.unit+'</b>'},grid:{left:12,right:55,top:20,bottom:15,containLabel:true},xAxis:{type:'value',axisLabel:{fontSize:12},splitLine:{lineStyle:{color:'#e9e1d5'}}},yAxis:{type:'category',inverse:true,data:d.labels,axisTick:{show:false},axisLine:{show:false},axisLabel:{fontSize:13,color:'#51423b',width:230,overflow:'break'}},series:[{type:'bar',data:d.values,barMaxWidth:27,showBackground:true,backgroundStyle:{color:'#eee7dc',borderRadius:8},itemStyle:{borderRadius:[0,8,8,0],color:'#A91F2B'},label:{show:true,position:'right',formatter:p=>p.value.toLocaleString('vi-VN')+d.unit,fontWeight:700,color:'#A91F2B',fontSize:13}}]});addEventListener('resize',()=>chart.resize());
  });
 }
 loadECharts(()=>{document.querySelectorAll('.chart-panel').forEach(makeChartPanel);addSectionCharts()});
