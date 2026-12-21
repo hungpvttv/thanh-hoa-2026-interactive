@@ -2,45 +2,82 @@
 const cssLink=document.createElement('link');cssLink.rel='stylesheet';cssLink.href='styles/interactive.css';document.head.appendChild(cssLink);
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const progress=document.getElementById('progress');
-function updateProgress(){const d=document.documentElement;const max=d.scrollHeight-innerHeight;if(progress)progress.style.width=(max>0?Math.min(100,scrollY/max*100):0)+'%'}
+function updateProgress(){const d=document.documentElement,max=d.scrollHeight-innerHeight;if(progress)progress.style.width=(max>0?Math.min(100,scrollY/max*100):0)+'%'}
 addEventListener('scroll',updateProgress,{passive:true});addEventListener('resize',updateProgress);updateProgress();
 const sections=[...document.querySelectorAll('main section[id]')],links=[...document.querySelectorAll('.nav-inner a')];
 if('IntersectionObserver'in window){
- const navObs=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.classList.toggle('active',a.hash==='#'+e.target.id))}),{rootMargin:'-25% 0px -65% 0px'});
- sections.forEach(s=>navObs.observe(s));
- const reveal=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');reveal.unobserve(e.target)}}),{threshold:.06});
+ const navObs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.classList.toggle('active',a.hash==='#'+e.target.id))}),{rootMargin:'-25% 0px -65% 0px'});sections.forEach(s=>navObs.observe(s));
+ const reveal=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');reveal.unobserve(e.target)}}),{threshold:.06});
  document.querySelectorAll('.number-card,.chart-panel,.metric-grid>div,.feature-number,.section-head,.interactive-callout').forEach(el=>{el.classList.add('reveal');reveal.observe(el)});
 }
-function makeCompact(){
+function compactText(){
  document.querySelectorAll('main section h3').forEach(h=>{
-  const nodes=[];let n=h.nextElementSibling;
-  while(n&&n.tagName!=='H3'&&!n.classList.contains('section-head')){if(n.tagName==='P')nodes.push(n);n=n.nextElementSibling}
+  const nodes=[];let n=h.nextElementSibling;while(n&&n.tagName!=='H3'&&!n.classList.contains('section-head')){if(n.tagName==='P')nodes.push(n);n=n.nextElementSibling}
   if(nodes.length<2)return;
-  const extra=nodes.slice(1);const parent=extra[0].parentNode;const details=document.createElement('details');details.className='compact-more';
-  const summary=document.createElement('summary');summary.textContent='Xem thêm số liệu và thông tin chi tiết';
-  const body=document.createElement('div');body.className='more-content';details.append(summary,body);parent.insertBefore(details,extra[0]);
-  extra.forEach(p=>body.appendChild(p));details.addEventListener('toggle',()=>{summary.textContent=details.open?'Thu gọn thông tin chi tiết':'Xem thêm số liệu và thông tin chi tiết'});
+  const parent=nodes[1].parentNode,extra=nodes.slice(1),d=document.createElement('details');d.className='compact-more';
+  const s=document.createElement('summary');s.textContent='Xem thêm số liệu và thông tin chi tiết';
+  const body=document.createElement('div');body.className='more-content';d.append(s,body);parent.insertBefore(d,extra[0]);extra.forEach(p=>body.appendChild(p));
+  d.addEventListener('toggle',()=>{s.textContent=d.open?'Thu gọn thông tin chi tiết':'Xem thêm số liệu và thông tin chi tiết'});
  });
 }
-makeCompact();
-document.querySelectorAll('.chart-panel').forEach((panel,index)=>{
- const rows=[...panel.querySelectorAll('.bar-row')],stack=[...panel.querySelectorAll('.stacked span')];
- if(!rows.length&&!stack.length)return;
- const insight=document.createElement('div');insight.className='chart-insight';insight.setAttribute('aria-live','polite');insight.innerHTML='<strong>Khám phá số liệu:</strong> Chạm hoặc nhấn vào từng thanh dữ liệu để xem thông tin.';
+compactText();
+function loadECharts(done){
+ if(window.echarts){done();return}
+ const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js';script.onload=done;script.onerror=()=>document.querySelectorAll('.chart-panel').forEach(p=>p.classList.add('chart-fallback'));document.head.appendChild(script);
+}
+function makeChartPanel(panel){
+ const title=panel.querySelector('.panel-title span')?.textContent||'Dữ liệu';
+ const unit=panel.querySelector('.panel-title small')?.textContent||'';
+ const rows=[...panel.querySelectorAll('.bar-row')];
+ const stacked=panel.querySelector('.stacked');
+ const donut=panel.querySelector('.donut');
+ const medals=panel.querySelector('.medals');
+ if(!rows.length&&!stacked&&!donut&&!medals)return;
+ const host=document.createElement('div');host.className='echart';host.setAttribute('role','img');host.setAttribute('aria-label',title+' — biểu đồ tương tác');
+ const insight=document.createElement('div');insight.className='chart-insight';insight.setAttribute('aria-live','polite');insight.innerHTML='<strong>'+title+':</strong> Di chuột hoặc chạm vào dữ liệu để xem chi tiết.';
+ panel.insertBefore(host,rows[0]||stacked||donut||medals);
+ let option;
+ if(rows.length){
+  const labels=rows.map(r=>r.querySelector('label')?.textContent.trim()||'');
+  const values=rows.map(r=>{const t=r.querySelector('.bar-row b')?.textContent||'';return parseFloat(t.replace(/[^0-9,.-]/g,'').replace(',','.'))||0});
+  const valueLabels=rows.map(r=>r.querySelector('b')?.textContent||'');
+  option={animation:!reduceMotion,animationDuration:900,grid:{left:8,right:60,top:22,bottom:12,containLabel:true},tooltip:{trigger:'axis',axisPointer:{type:'shadow'},backgroundColor:'#fffdf8',borderColor:'#d8cabb',textStyle:{color:'#342b28'},formatter:p=>'<b>'+p[0].name+'</b><br>'+p[0].marker+' '+valueLabels[p[0].dataIndex]+' '+unit},xAxis:{type:'value',axisLabel:{color:'#71645d',fontSize:12},splitLine:{lineStyle:{color:'#e9e1d5'}}},yAxis:{type:'category',data:labels,inverse:true,axisTick:{show:false},axisLine:{show:false},axisLabel:{color:'#51423b',fontSize:13,width:180,overflow:'break'}},series:[{type:'bar',data:values,barMaxWidth:26,showBackground:true,backgroundStyle:{color:'#eee7dc',borderRadius:8},itemStyle:{borderRadius:[0,8,8,0],color:new echarts.graphic.LinearGradient(0,0,1,0,[{offset:0,color:'#A91F2B'},{offset:1,color:'#D65A4F'}])},label:{show:true,position:'right',formatter:p=>valueLabels[p.dataIndex],color:'#A91F2B',fontWeight:700,fontSize:13}}]};
+  host.style.height=Math.max(280,rows.length*58+70)+'px';
+  rows.forEach(r=>r.remove());
+ }else if(stacked){
+  const spans=[...stacked.querySelectorAll('span')],labels=['Đạt và vượt','Không đạt','Chưa đánh giá'],vals=[36,12,2];
+  option={tooltip:{trigger:'item',formatter:p=>p.name+': '+p.value+' chỉ tiêu ('+p.percent+'%)'},legend:{bottom:0,textStyle:{fontSize:13,color:'#51423b'}},series:[{type:'pie',radius:['48%','76%'],center:['50%','43%'],avoidLabelOverlap:true,itemStyle:{borderColor:'#fffdf8',borderWidth:4},label:{show:true,formatter:'{b}\n{c}',fontSize:14},data:labels.map((name,i)=>({name,value:vals[i],itemStyle:{color:['#A91F2B','#F4C542','#9AA2AA'][i]}}))}]};
+  stacked.remove();
+ }else if(donut){
+  const percent=parseFloat(donut.style.getPropertyValue('--percent'))||40.27;
+  option={tooltip:{trigger:'item',formatter:p=>p.name+': '+p.value+'%'},series:[{type:'pie',radius:['62%','82%'],center:['50%','48%'],label:{show:true,position:'center',formatter:percent.toFixed(2).replace('.',',')+'%',fontSize:25,fontWeight:700,color:'#A91F2B'},data:[{name:'Đã kết nối',value:percent,itemStyle:{color:'#A91F2B'}},{name:'Chưa kết nối',value:100-percent,itemStyle:{color:'#e8dfd2'}}]}]};
+  donut.remove();
+ }else if(medals){
+  const items=[...medals.querySelectorAll('div')],labels=items.map(x=>x.querySelector('span')?.textContent||''),vals=items.map(x=>parseFloat(x.querySelector('b')?.textContent)||0);
+  option={tooltip:{trigger:'axis',axisPointer:{type:'shadow'}},grid:{left:35,right:20,top:30,bottom:35},xAxis:{type:'category',data:labels,axisLabel:{fontSize:14,color:'#51423b'}},yAxis:{type:'value',splitLine:{lineStyle:{color:'#e9e1d5'}},axisLabel:{fontSize:12}},series:[{type:'bar',data:vals,barWidth:'42%',itemStyle:{borderRadius:[8,8,0,0],color:'#A91F2B'},label:{show:true,position:'top',fontSize:16,fontWeight:700,color:'#A91F2B'}}]};
+  medals.remove();
+ }
+ const chart=echarts.init(host,null,{renderer:'canvas'});chart.setOption(option);const resize=()=>chart.resize();addEventListener('resize',resize);
+ chart.on('mouseover',p=>{insight.innerHTML='<strong>'+p.name+':</strong> '+(p.value??'')+(unit?' '+unit:'')+'. Di chuột hoặc chạm để xem từng giá trị.'});
  panel.appendChild(insight);
- rows.forEach(row=>{
-  row.classList.add('chart-row-interactive');row.tabIndex=0;row.setAttribute('role','button');
-  const activate=()=>{rows.forEach(r=>r.classList.remove('is-selected'));row.classList.add('is-selected');const label=row.querySelector('label')?.textContent||'Chỉ số';const value=row.querySelector('b')?.textContent||'';insight.innerHTML='<strong>'+label+':</strong> '+value+'. Thanh dữ liệu được làm nổi bật để tiện đối chiếu.'};
-  row.addEventListener('click',activate);row.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate()}});
+}
+function addSectionCharts(){
+ const extra={
+  'con-nguoi':{title:'GIÁO DỤC VÀ CHĂM SÓC SỨC KHỎE',unit:'%',labels:['Học sinh giỏi quốc gia đạt giải','Tốt nghiệp THPT','Người dân được khám sức khỏe','Sử dụng hồ sơ sức khỏe VNeID'],values:[85.6,99.36,95,44]},
+  'dat-dai':{title:'KẾT QUẢ QUẢN LÝ ĐẤT ĐAI VÀ MÔI TRƯỜNG',unit:'%',labels:['Giải phóng mặt bằng','Đồng bộ dữ liệu đất đai','Thu gom, xử lý rác sinh hoạt','Xử lý chất thải nguy hại'],values:[98.16,39.2,93.7,86]},
+  'chinh-quyen':{title:'CÁC CHỈ SỐ CẢI CÁCH VÀ VẬN HÀNH',unit:'%',labels:['Cử tri tham gia bầu cử','Cơ sở nhà đất đã xử lý','Giảm thời gian TTHC đất đai','Giảm chi phí tuân thủ'],values:[99.94,99.17,56.1,58.7]},
+  'phap-luat':{title:'KẾT QUẢ XỬ LÝ VÀ THU HỒI',unit:'%',labels:['Thu hồi sau thanh tra','Văn bản cần xử lý đã hoàn thành'],values:[92.3,77.4]},
+  'anninh':{title:'CHỈ SỐ AN NINH, TRẬT TỰ',unit:'%',labels:['Xã, phường đạt chuẩn an toàn ANTT','Xã, phường không ma túy'],values:[92,42]}
+ };
+ Object.entries(extra).forEach(([id,d])=>{
+  const section=document.getElementById(id);if(!section||section.querySelector('.chart-panel[data-auto-chart]'))return;
+  const panel=document.createElement('div');panel.className='chart-panel';panel.dataset.autoChart='true';
+  panel.innerHTML='<div class="panel-title"><span>'+d.title+'</span><small>ĐƠN VỊ: '+d.unit+'</small></div>';
+  const host=document.createElement('div');host.className='echart';panel.appendChild(host);
+  const target=section.querySelector('.wrap');const heading=section.querySelector('.section-head');heading.after(panel);
+  const chart=echarts.init(host);chart.setOption({tooltip:{trigger:'axis',axisPointer:{type:'shadow'},formatter:p=>p[0].name+': <b>'+p[0].value.toLocaleString('vi-VN')+d.unit+'</b>'},grid:{left:12,right:55,top:20,bottom:15,containLabel:true},xAxis:{type:'value',max:100,axisLabel:{formatter:'{value}%',fontSize:12},splitLine:{lineStyle:{color:'#e9e1d5'}}},yAxis:{type:'category',inverse:true,data:d.labels,axisTick:{show:false},axisLine:{show:false},axisLabel:{fontSize:13,color:'#51423b',width:230,overflow:'break'}},series:[{type:'bar',data:d.values,barMaxWidth:27,showBackground:true,backgroundStyle:{color:'#eee7dc',borderRadius:8},itemStyle:{borderRadius:[0,8,8,0],color:'#A91F2B'},label:{show:true,position:'right',formatter:'{c}%',fontWeight:700,color:'#A91F2B',fontSize:13}}]});addEventListener('resize',()=>chart.resize());
  });
- stack.forEach((seg,i)=>{seg.tabIndex=0;seg.setAttribute('role','button');seg.setAttribute('aria-label',['Đạt và vượt kế hoạch','Không đạt kế hoạch','Chưa có cơ sở đánh giá'][i]||'Nhóm dữ liệu');const activate=()=>{stack.forEach(s=>s.style.filter='');seg.style.filter='brightness(1.2)';insight.innerHTML='<strong>'+seg.getAttribute('aria-label')+':</strong> '+Math.round(parseFloat(seg.style.width||getComputedStyle(seg).width)/panel.querySelector('.stacked').clientWidth*100)+'% tổng số chỉ tiêu.'};seg.addEventListener('click',activate);seg.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate()}})});
-});
-document.querySelectorAll('.project-bars div').forEach(el=>{el.tabIndex=0;el.setAttribute('role','button');const activate=()=>{el.parentElement.querySelectorAll('div').forEach(x=>x.classList.remove('is-selected'));el.classList.add('is-selected')};el.addEventListener('click',activate);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate()}})});
-document.querySelectorAll('.donut,.medals div').forEach((item,i)=>{
- item.tabIndex=0;item.setAttribute('role','button');
- const activate=()=>{const panel=item.closest('.chart-panel');if(panel){let box=panel.querySelector('.chart-insight');if(!box){box=document.createElement('div');box.className='chart-insight';box.setAttribute('aria-live','polite');panel.appendChild(box)}panel.querySelectorAll('.donut,.medals div').forEach(x=>x.classList.remove('is-selected'));item.classList.add('is-selected');const label=item.querySelector('span')?.textContent||'Tỷ lệ hiển thị';const value=item.querySelector('strong,b')?.textContent||item.textContent.trim();box.innerHTML='<strong>'+label+':</strong> '+value+'. Chạm vào thành phần khác để so sánh.'}};
- item.addEventListener('click',activate);item.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate()}});
-});
-document.querySelectorAll('.metric-grid>div').forEach(el=>{el.tabIndex=0;el.setAttribute('role','button');el.addEventListener('click',()=>{el.classList.toggle('is-selected');el.style.background=el.classList.contains('is-selected')?'#fff5d9':''})});
+}
+loadECharts(()=>{document.querySelectorAll('.chart-panel').forEach(makeChartPanel);addSectionCharts()});
 document.querySelectorAll('details').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)d.scrollIntoView({behavior:reduceMotion?'auto':'smooth',block:'nearest'})}));
 })();
