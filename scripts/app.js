@@ -20,6 +20,35 @@ if('IntersectionObserver'in window){
  const reveal=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');reveal.unobserve(e.target)}}),{threshold:.06});
  document.querySelectorAll('.number-card,.chart-panel,.metric-grid>div,.feature-number,.section-head,.interactive-callout').forEach(el=>{el.classList.add('reveal');reveal.observe(el)});
 }
+function addTopicIcons(){
+ const icons=[
+  ['Tăng trưởng','<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>'],
+  ['Nông, lâm nghiệp','<path d="M12 21V11"/><path d="M12 13C5 13 3 9 3 4c6 0 9 3 9 9Z"/><path d="M12 16c0-5 3-8 9-8 0 5-2 8-9 8Z"/>'],
+  ['Công nghiệp','<path d="M3 21V9l6 4V9l6 4V5h6v16Z"/><path d="M7 17h2m4 0h2m4 0h1"/>'],
+  ['Quy hoạch','<path d="M3 21V4l6-2 6 2 6-2v17l-6 2-6-2Z"/><path d="M9 2v17m6-15v17"/>'],
+  ['Thương mại','<path d="M3 9h18l-2-6H5Z"/><path d="M5 9v12h14V9"/><path d="M9 21v-7h6v7"/>'],
+  ['Giao thông','<path d="M5 21 8 3h8l3 18"/><path d="M8 8h8M7 14h10M12 18v-2"/>'],
+  ['Đô thị','<path d="M3 21V8l6-4v17m0-10h5v10m0-15 7 4v11"/><path d="M6 11h1m-1 4h1m10-1h1m-1 3h1"/>'],
+  ['Hạ tầng thương mại','<path d="M3 9h18l-2-6H5Z"/><path d="M5 9v12h14V9"/><path d="M9 21v-7h6v7"/>'],
+  ['Khoa học','<path d="M9 3h6m-5 0v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M8 15h8"/>'],
+  ['Văn hóa','<path d="M4 19V5l8-3 8 3v14l-8 3Z"/><path d="M8 9h8m-8 4h8m-8 4h4"/>'],
+  ['Giáo dục','<path d="m2 8 10-5 10 5-10 5Z"/><path d="M6 10v6c4 3 8 3 12 0v-6m4-2v7"/>'],
+  ['Y tế','<path d="M12 21s-8-4.5-8-11a4.5 4.5 0 0 1 8-2 4.5 4.5 0 0 1 8 2c0 6.5-8 11-8 11Z"/><path d="M9 12h6m-3-3v6"/>'],
+  ['Việc làm','<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V4h8v3m-13 5h18m-11 0v2h4v-2"/>'],
+  ['Vật liệu','<path d="m3 8 9-5 9 5-9 5Z"/><path d="M3 8v9l9 5 9-5V8m-9 5v9"/>'],
+  ['Giải phóng mặt bằng','<path d="M3 20h18M5 20V9l7-5 7 5v11"/><path d="M9 20v-6h6v6"/>'],
+  ['Bảo vệ môi trường','<path d="M20 4C10 4 4 8 4 15a5 5 0 0 0 5 5c7 0 11-6 11-16Z"/><path d="M4 20c3-5 7-8 12-11"/>'],
+  ['Kiện toàn bộ máy','<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2"/><path d="M3 20c0-4 2-6 6-6s6 2 6 6m0-4c4-1 7 1 7 4"/>'],
+  ['Cải cách hành chính','<path d="M4 4h16v16H4Z"/><path d="m8 9 2 2 5-5m-7 9h8"/>'],
+  ['Thanh tra','<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6M10 7v6m-3-3h6"/>'],
+  ['Quốc phòng','<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/>'],
+  ['An ninh','<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="M9 12h6"/>'],
+  ['Đối ngoại','<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18m0-18a15 15 0 0 0 0 18"/>'],
+  ['nghị quyết','<path d="M6 3h12v18H6Z"/><path d="M9 8h6m-6 4h6m-6 4h4"/>']
+ ];
+ document.querySelectorAll('main section h3').forEach(h=>{const key=icons.find(([k])=>h.textContent.toLowerCase().includes(k.toLowerCase()));if(!key||h.querySelector('.topic-icon'))return;h.classList.add('topic-heading');const icon=document.createElement('span');icon.className='topic-icon';icon.setAttribute('aria-hidden','true');icon.innerHTML='<svg viewBox="0 0 24 24">'+key[1]+'</svg>';h.prepend(icon)});
+}
+addTopicIcons();
 function compactText(){
  document.querySelectorAll('main section h3').forEach(h=>{
   const nodes=[];let n=h.nextElementSibling;while(n&&n.tagName!=='H3'&&!n.classList.contains('section-head')){if(n.tagName==='P')nodes.push(n);n=n.nextElementSibling}
