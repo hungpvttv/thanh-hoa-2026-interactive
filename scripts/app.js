@@ -1,4 +1,5 @@
 (function(){
+const cssLink=document.createElement('link');cssLink.rel='stylesheet';cssLink.href='styles/interactive.css';document.head.appendChild(cssLink);
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const progress=document.getElementById('progress');
 function updateProgress(){const d=document.documentElement;const max=d.scrollHeight-innerHeight;if(progress)progress.style.width=(max>0?Math.min(100,scrollY/max*100):0)+'%'}
@@ -15,11 +16,10 @@ function makeCompact(){
   const nodes=[];let n=h.nextElementSibling;
   while(n&&n.tagName!=='H3'&&!n.classList.contains('section-head')){if(n.tagName==='P')nodes.push(n);n=n.nextElementSibling}
   if(nodes.length<3)return;
-  const extra=nodes.slice(1);const details=document.createElement('details');details.className='compact-more';
+  const extra=nodes.slice(1);const parent=extra[0].parentNode;const details=document.createElement('details');details.className='compact-more';
   const summary=document.createElement('summary');summary.textContent='Xem thêm số liệu và thông tin chi tiết';
-  const body=document.createElement('div');body.className='more-content';
-  extra.forEach(p=>body.appendChild(p));details.append(summary,body);
-  extra[0].parentNode.insertBefore(details,extra[0]);details.addEventListener('toggle',()=>{summary.textContent=details.open?'Thu gọn thông tin chi tiết':'Xem thêm số liệu và thông tin chi tiết'});
+  const body=document.createElement('div');body.className='more-content';details.append(summary,body);parent.insertBefore(details,extra[0]);
+  extra.forEach(p=>body.appendChild(p));details.addEventListener('toggle',()=>{summary.textContent=details.open?'Thu gọn thông tin chi tiết':'Xem thêm số liệu và thông tin chi tiết'});
  });
 }
 makeCompact();
