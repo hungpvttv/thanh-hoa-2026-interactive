@@ -4,9 +4,17 @@ const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const progress=document.getElementById('progress');
 function updateProgress(){const d=document.documentElement,max=d.scrollHeight-innerHeight;if(progress)progress.style.width=(max>0?Math.min(100,scrollY/max*100):0)+'%'}
 addEventListener('scroll',updateProgress,{passive:true});addEventListener('resize',updateProgress);updateProgress();
+const nav=document.querySelector('.chapter-nav'),navInner=document.querySelector('.nav-inner');
+if(nav&&navInner){
+ const hint=document.createElement('div');hint.className='nav-hint';hint.innerHTML='<span>☟</span> Vuốt ngang để xem các mục <b aria-hidden="true">→</b>';nav.appendChild(hint);
+ navInner.setAttribute('tabindex','0');navInner.setAttribute('aria-label','Điều hướng ngang các phần nội dung');
+ navInner.addEventListener('scroll',()=>hint.classList.toggle('is-hidden',navInner.scrollLeft>12),{passive:true});
+ navInner.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){navInner.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
+ const activeLink=()=>navInner.querySelector('a.active')?.scrollIntoView({behavior:reduceMotion?'auto':'smooth',block:'nearest',inline:'center'});
+}
 const sections=[...document.querySelectorAll('main section[id]')],links=[...document.querySelectorAll('.nav-inner a')];
 if('IntersectionObserver'in window){
- const navObs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.classList.toggle('active',a.hash==='#'+e.target.id))}),{rootMargin:'-25% 0px -65% 0px'});sections.forEach(s=>navObs.observe(s));
+ const navObs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){links.forEach(a=>a.classList.toggle('active',a.hash==='#'+e.target.id));const active=links.find(a=>a.hash==='#'+e.target.id);if(active&&innerWidth<700)active.scrollIntoView({behavior:reduceMotion?'auto':'smooth',block:'nearest',inline:'center'})}}),{rootMargin:'-25% 0px -65% 0px'});sections.forEach(s=>navObs.observe(s));
  const reveal=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');reveal.unobserve(e.target)}}),{threshold:.06});
  document.querySelectorAll('.number-card,.chart-panel,.metric-grid>div,.feature-number,.section-head,.interactive-callout').forEach(el=>{el.classList.add('reveal');reveal.observe(el)});
 }
@@ -32,10 +40,11 @@ function makeChartPanel(panel){
  const stacked=panel.querySelector('.stacked');
  const donut=panel.querySelector('.donut');
  const medals=panel.querySelector('.medals');
- if(!rows.length&&!stacked&&!donut&&!medals)return;
+ const projectBars=panel.querySelector('.project-bars');
+ if(!rows.length&&!stacked&&!donut&&!medals&&!projectBars)return;
  const host=document.createElement('div');host.className='echart';host.setAttribute('role','img');host.setAttribute('aria-label',title+' — biểu đồ tương tác');
  const insight=document.createElement('div');insight.className='chart-insight';insight.setAttribute('aria-live','polite');insight.innerHTML='<strong>'+title+':</strong> Di chuột hoặc chạm vào dữ liệu để xem chi tiết.';
- panel.insertBefore(host,rows[0]||stacked||donut||medals);
+ panel.insertBefore(host,rows[0]||stacked||donut||medals||projectBars);
  let option;
  if(rows.length){
   const labels=rows.map(r=>r.querySelector('label')?.textContent.trim()||'');
@@ -52,6 +61,10 @@ function makeChartPanel(panel){
   const percent=parseFloat(donut.style.getPropertyValue('--percent'))||40.27;
   option={tooltip:{trigger:'item',formatter:p=>p.name+': '+p.value+'%'},series:[{type:'pie',radius:['62%','82%'],center:['50%','48%'],label:{show:true,position:'center',formatter:percent.toFixed(2).replace('.',',')+'%',fontSize:25,fontWeight:700,color:'#A91F2B'},data:[{name:'Đã kết nối',value:percent,itemStyle:{color:'#A91F2B'}},{name:'Chưa kết nối',value:100-percent,itemStyle:{color:'#e8dfd2'}}]}]};
   donut.remove();
+ }else if(projectBars){
+  const items=[...projectBars.querySelectorAll('div')],labels=items.map(x=>x.querySelector('span')?.textContent||''),values=items.map(x=>parseFloat(x.querySelector('i')?.style.width)||0);
+  option={tooltip:{trigger:'axis',axisPointer:{type:'shadow'},formatter:p=>p[0].name+': <b>'+p[0].value.toFixed(1)+'%</b> tổng số dự án'},grid:{left:8,right:55,top:20,bottom:10,containLabel:true},xAxis:{type:'value',max:100,axisLabel:{formatter:'{value}%'},splitLine:{lineStyle:{color:'#e9e1d5'}}},yAxis:{type:'category',data:labels,inverse:true,axisLabel:{fontSize:13,color:'#51423b',width:230,overflow:'break'},axisTick:{show:false},axisLine:{show:false}},series:[{type:'bar',data:values,barMaxWidth:26,showBackground:true,backgroundStyle:{color:'#eee7dc'},itemStyle:{color:'#A91F2B',borderRadius:[0,8,8,0]},label:{show:true,position:'right',formatter:'{c}%',color:'#A91F2B',fontWeight:700}}]};
+  host.style.height=Math.max(270,items.length*65+50)+'px';projectBars.remove();
  }else if(medals){
   const items=[...medals.querySelectorAll('div')],labels=items.map(x=>x.querySelector('span')?.textContent||''),vals=items.map(x=>parseFloat(x.querySelector('b')?.textContent)||0);
   option={tooltip:{trigger:'axis',axisPointer:{type:'shadow'}},grid:{left:35,right:20,top:30,bottom:35},xAxis:{type:'category',data:labels,axisLabel:{fontSize:14,color:'#51423b'}},yAxis:{type:'value',splitLine:{lineStyle:{color:'#e9e1d5'}},axisLabel:{fontSize:12}},series:[{type:'bar',data:vals,barWidth:'42%',itemStyle:{borderRadius:[8,8,0,0],color:'#A91F2B'},label:{show:true,position:'top',fontSize:16,fontWeight:700,color:'#A91F2B'}}]};
@@ -63,6 +76,7 @@ function makeChartPanel(panel){
 }
 function addSectionCharts(){
  const extra={
+  'nghi-quyet':{title:'TIẾN ĐỘ THỰC HIỆN CÁC NGHỊ QUYẾT',unit:'%',labels:['Nhiệm vụ Trung ương','Nhiệm vụ của tỉnh','Chỉ tiêu'],values:[59.5,67.8,11.5]},
   'tang-truong':{title:'MỨC TĂNG CỦA CÁC NGÀNH KINH TẾ',unit:'%',labels:['Công nghiệp','Xây dựng','Công nghiệp - xây dựng','Dịch vụ','Nông, lâm nghiệp và thủy sản','Thuế sản phẩm'],values:[13.97,9.86,12.89,9.07,4,7.41]},
   'ha-tang':{title:'CƠ CẤU CÔNG SUẤT CÁC NHÀ MÁY ĐIỆN',unit:'MW',labels:['Nhiệt điện Nghi Sơn 1 và 2','Thủy điện','Sinh khối','Điện mặt trời'],values:[1800,610.66,47.7,30]},
   'con-nguoi':{title:'GIÁO DỤC VÀ CHĂM SÓC SỨC KHỎE',unit:'%',labels:['Học sinh giỏi quốc gia đạt giải','Tốt nghiệp THPT','Người dân được khám sức khỏe','Sử dụng hồ sơ sức khỏe VNeID'],values:[85.6,99.36,95,44]},
